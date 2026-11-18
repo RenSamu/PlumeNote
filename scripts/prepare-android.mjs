@@ -109,6 +109,13 @@ $1`);
   fs.writeFileSync(mf, t);
 }
 
+// Sauvegarde automatique Android : désactivée (vos notes sont déjà synchronisées par votre compte Plume,
+// inutile de les copier en plus dans la sauvegarde Google du téléphone).
+{
+  let t = fs.readFileSync(mf, 'utf8');
+  if (/android:allowBackup="true"/.test(t)) { t = t.replace('android:allowBackup="true"', 'android:allowBackup="false"'); fs.writeFileSync(mf, t); }
+}
+
 // Raccourcis d'icône (appui long) — mêmes liens plume://
 fs.writeFileSync(path.join(main, 'res/xml/shortcuts.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
@@ -158,6 +165,9 @@ const ver = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 const gradle = 'android/app/build.gradle';
 let g = fs.readFileSync(gradle, 'utf8');
 const code = process.env.PLUME_VERSION_CODE || String(Math.floor(Date.now() / 60000));
+if (!g.includes('androidx.work:work-runtime')) {
+  g = g.replace(/dependencies \{/, 'dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"');
+}
 g = g.replace(/versionCode \d+/, `versionCode ${code}`).replace(/versionName "[^"]*"/, `versionName "${ver}"`);
 
 // Signature release (facultative) via variables d'environnement

@@ -158,7 +158,7 @@ export function renderBriefing(extra, body, countEl) {
     if (!items.length) { aiBox.replaceChildren(); return; }
     const withCtx = localStorage.getItem('plume.aiCtx') === '1';
     const cached = cachedSummary(items, withCtx ? aiContext() : '');
-    if (cached) { aiBox.replaceChildren(h('div', { class: 'bf-ai-head' }, icon('speech', 16), h('b', {}, 'Résumé')), mdLite(cached)); return; }
+    if (cached) { aiBox.replaceChildren(h('div', { class: 'bf-ai-head' }, h('span', { class: 'bf-ai-ic', html: icon('speech', 16) }), h('b', {}, 'Résumé')), mdLite(cached)); return; }
     if (!available()) { aiBox.replaceChildren(h('p', { class: 'bf-hint' }, 'Le résumé rédigé demande la synchronisation (compte Plume) et la fonction serveur du guide.')); return; }
     const chk = h('input', { type: 'checkbox', id: 'bf-ctx', checked: withCtx });
     chk.addEventListener('change', () => { try { localStorage.setItem('plume.aiCtx', chk.checked ? '1' : '0'); } catch {} drawAI(items); });
@@ -167,7 +167,7 @@ export function renderBriefing(extra, body, countEl) {
       btn.disabled = true; btn.textContent = 'Rédaction…';
       try {
         const text = await summarizeBriefing(items, chk.checked ? aiContext() : '');
-        aiBox.replaceChildren(h('div', { class: 'bf-ai-head' }, icon('speech', 16), h('b', {}, 'Résumé')), mdLite(text));
+        aiBox.replaceChildren(h('div', { class: 'bf-ai-head' }, h('span', { class: 'bf-ai-ic', html: icon('speech', 16) }), h('b', {}, 'Résumé')), mdLite(text));
       } catch (e) {
         btn.disabled = false; btn.textContent = 'Résumer avec l’IA';
         toast(e.status === 404 ? 'La fonction « plume-assistant » n’est pas installée (voir le guide).' : (e.message || 'Résumé impossible'), { duration: 6000 });

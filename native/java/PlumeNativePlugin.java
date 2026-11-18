@@ -57,6 +57,41 @@ public class PlumeNativePlugin extends Plugin {
         call.resolve();
     }
 
+    // ——— Alertes de train ———
+
+    /** Reçoit les trajets surveillés ({ json: "[{from,to,at,days,min}]" }) ; une liste vide arrête la surveillance. */
+    @PluginMethod
+    public void setTrainWatch(PluginCall call) {
+        String json = call.getString("json");
+        if (json == null) {
+            call.reject("json manquant");
+            return;
+        }
+        try {
+            TrainWatch.configure(getContext(), json);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Surveillance impossible : " + e.getMessage());
+        }
+    }
+
+    /** Vérifie tout de suite (test) et envoie une notification avec le prochain départ de chaque trajet. */
+    @PluginMethod
+    public void checkTrainsNow(final PluginCall call) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSObject o = new JSObject();
+                    o.put("message", TrainWatch.check(getContext(), true));
+                    call.resolve(o);
+                } catch (Exception e) {
+                    call.reject("Vérification impossible : " + e.getMessage());
+                }
+            }
+        }).start();
+    }
+
     // ——— Contacts ———
 
     @PluginMethod

@@ -47,6 +47,8 @@ Deno.serve(async (req: Request) => {
   if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY n’est pas défini sur le serveur.' }, 500);
 
   let body: any;
+  const len = Number(req.headers.get('content-length') || 0);
+  if (len > 60000) return json({ error: 'Requête trop volumineuse' }, 413);
   try { body = await req.json(); } catch { return json({ error: 'Requête illisible' }, 400); }
   if (body?.kind !== 'briefing') return json({ error: 'Type de demande inconnu' }, 400);
 
@@ -61,7 +63,7 @@ Deno.serve(async (req: Request) => {
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: Deno.env.get('PLUME_MODEL') || 'claude-haiku-5-5',
-      max_tokens: 700,
+      max_tokens: 2000,
       system: SYSTEM,
       messages: [{ role: 'user', content: user }],
     }),
@@ -71,6 +73,8 @@ Deno.serve(async (req: Request) => {
     return json({ error: `Le service d’IA a refusé la demande (${res.status}). ${detail}` }, 502);
   }
   const out = await res.json();
-  const text = (out.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
+  let text = (out.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n').trim();
+  // Réponse coupée par la limite : on retire la dernière ligne incomplète plutôt que d'afficher une phrase tronquée.
+  if (out.stop_reason === 'max_tokens') text = text.split('\n').slice(0, -1).join('\n').trim();
   return json({ text });
 });

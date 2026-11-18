@@ -749,3 +749,6 @@ kbd { font: 500 11px/1 var(--ui); color: var(--muted); background: var(--surface
 .nw-sub, .nw-none { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .nw-reset { text-align: center; }
 .bf-sub { margin-left: auto; font-weight: 400; font-size: 0.75rem; color: var(--faint); text-transform: none; letter-spacing: 0; }
+.ot-watch { margin-top: 8px; }
+.ot-watch.on { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-dim, inherit); }
+.ot-watch.on span { flex: 1 1 100%; }

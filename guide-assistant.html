@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) =&gt; {
     headers: { &#x27;x-api-key&#x27;: apiKey, &#x27;anthropic-version&#x27;: &#x27;2023-06-01&#x27;, &#x27;content-type&#x27;: &#x27;application/json&#x27; },
     body: JSON.stringify({
       model: Deno.env.get(&#x27;PLUME_MODEL&#x27;) || &#x27;claude-haiku-5-5&#x27;,
-      max_tokens: 700,
+      max_tokens: 2000,
       system: SYSTEM,
       messages: [{ role: &#x27;user&#x27;, content: user }],
     }),
@@ -105,7 +105,9 @@ Deno.serve(async (req: Request) =&gt; {
     return json({ error: `Le service d’IA a refusé la demande (${res.status}). ${detail}` }, 502);
   }
   const out = await res.json();
-  const text = (out.content || []).filter((b: any) =&gt; b.type === &#x27;text&#x27;).map((b: any) =&gt; b.text).join(&#x27;\n&#x27;).trim();
+  let text = (out.content || []).filter((b: any) =&gt; b.type === &#x27;text&#x27;).map((b: any) =&gt; b.text).join(&#x27;\n&#x27;).trim();
+  // Réponse coupée par la limite : on retire la dernière ligne incomplète plutôt que d&#x27;afficher une phrase tronquée.
+  if (out.stop_reason === &#x27;max_tokens&#x27;) text = text.split(&#x27;\n&#x27;).slice(0, -1).join(&#x27;\n&#x27;).trim();
   return json({ text });
 });
 </pre>
@@ -126,6 +128,15 @@ Deno.serve(async (req: Request) =&gt; {
 <p>Par défaut, seuls les <b>titres d’actualités</b> partent. La case « avec mes tâches et rendez-vous du jour » ajoute leurs intitulés (pas le contenu de vos notes) ; elle est décochée tant que vous ne la cochez pas.</p>
 <label><input type="checkbox"> Résumé reçu</label></section>
 
+<section class="step"><h2>Verrouiller le reste (5 minutes)</h2>
+<ul>
+<li><b>Supabase → Authentication → Sign In / Providers → Email</b> : désactivez « Allow new users to sign up » une fois votre compte créé. Sinon n’importe qui peut s’inscrire sur votre base.</li>
+<li><b>Anthropic Console</b> : utilisez une clé dédiée à Plume, avec une limite de dépense mensuelle basse (ou du crédit prépayé sans recharge automatique).</li>
+<li><b>ALLOWED_EMAILS</b> : gardez uniquement votre adresse.</li>
+<li><b>GitHub</b> : dépôt <i>privé</i> ; le keystore et ses mots de passe ne vont que dans « Secrets », jamais dans un fichier.</li>
+<li><b>Téléphone</b> : verrouillage d’écran actif ; Paramètres → Écran de verrouillage → Notifications → masquer le contenu sensible.</li>
+<li>À savoir : vos notes sont protégées par votre compte (chaque ligne n’est lisible que par vous) mais ne sont pas chiffrées de bout en bout ; quelqu’un qui administre votre projet Supabase pourrait les lire. Gardez un mot de passe fort et unique sur Supabase et GitHub, avec double authentification.</li>
+</ul></section>
 <section class="step"><h2>Si ça ne marche pas</h2>
 <table><tr><th>Message</th><th>Cause</th></tr>
 <tr><td>« La fonction plume-assistant n’est pas installée »</td><td>Étape 2 : nom exact <code>plume-assistant</code>, fonction déployée.</td></tr>

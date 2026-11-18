@@ -14,6 +14,7 @@ import { createNotePane } from './notepane.js';
 import { openPalette, openSettings } from './overlays.js';
 import { setHandlers, reschedule } from './reminders.js';
 import { refreshWidget } from './widget.js';
+import { syncTrainWatch } from './trainwatch.js';
 import { captureToInbox, openTriage } from './inbox.js';
 import { newPerson } from './people.js';
 import { openReview } from './review.js';
@@ -270,7 +271,7 @@ async function boot() {
     applyRoute();
   }
   reschedule();
-  refreshWidget(800);
+  refreshWidget(800); syncTrainWatch();
   if (window.__PLUME_TEST__) { window.__plumeStore = storeAll; window.__plumeCtx = ctx; }
   startSync().catch((e) => console.warn('sync', e));
 

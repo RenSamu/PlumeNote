@@ -1,5 +1,6 @@
 // Dehors : météo du jour (Open-Meteo, sans clé) et prochains départs de trains (transport.opendata.ch, sans clé).
 import { h, toast, promptDialog } from './ui.js';
+import * as tw from './trainwatch.js';
 import { icon } from './icons.js';
 import { ctx } from './ctx.js';
 import { state, setSetting } from './store.js';
@@ -88,8 +89,33 @@ export function routeCard(r, i, { onData } = {}) {
   else getJSON(url).then((d) => render(d, false), () => { const s = stale(url); if (s) render(s, true); else list.replaceChildren(h('p', { class: 'ot-err' }, 'Horaires indisponibles : pas de connexion.')); });
   return h('div', { class: 'ot-card' },
     h('div', { class: 'ot-rh' }, h('b', {}, `${r.from} → ${r.to}`),
-      h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Retirer le trajet ${r.from} vers ${r.to}`, onclick: () => setSetting('routes', routes().filter((_, k) => k !== i)), html: icon('x', 16) })),
-    list);
+      h('button', { class: 'icon-btn sm', type: 'button', 'aria-label': `Retirer le trajet ${r.from} vers ${r.to}`, onclick: () => removeRoute(i), html: icon('x', 16) })),
+    list, tw.available() ? watchRow(r, i) : null);
+}
+
+const saveRoutes = (rs) => { setSetting('routes', rs); tw.syncTrainWatch(); };
+const removeRoute = (i) => saveRoutes(routes().filter((_, k) => k !== i));
+
+// Réglage de l'alerte : heure habituelle de départ, jours de semaine, retard minimal.
+function watchRow(r, i) {
+  const w = r.watch;
+  const set = (watch) => saveRoutes(routes().map((x, k) => (k === i ? { ...x, watch } : x)));
+  if (!w) {
+    return h('button', { class: 'btn btn-quiet sm ot-watch', type: 'button', onclick: async () => {
+      const at = await promptDialog({ title: `Alerte ${r.from} → ${r.to}`, label: 'Heure de départ habituelle (ex. 07:40)', value: '07:40', confirm: 'Activer' });
+      if (!at) return;
+      const m = at.trim().replace('h', ':').match(/^(\d{1,2}):?(\d{2})?$/);
+      if (!m || +m[1] > 23 || +(m[2] || 0) > 59) { toast('Heure invalide : essayez 07:40.'); return; }
+      set({ at: `${m[1].padStart(2, '0')}:${m[2] || '00'}`, days: tw.WEEKDAYS, min: 5 });
+      toast('Alerte activée en semaine, dès 5 min de retard.');
+    }, html: `${icon('bell', 15)} <span>Prévenir en cas de retard</span>` });
+  }
+  return h('div', { class: 'ot-watch on' },
+    h('span', {}, `Alerte lun.–ven. vers ${w.at} · dès ${w.min} min`),
+    h('button', { class: 'btn btn-quiet sm', type: 'button', onclick: async () => {
+      try { toast(await tw.testTrainWatch()); } catch (e) { toast(e.message || 'Test impossible.'); }
+    } }, 'Tester'),
+    h('button', { class: 'btn btn-quiet sm', type: 'button', onclick: () => set(undefined) }, 'Arrêter'));
 }
 
 async function addRoute() {
@@ -97,7 +123,7 @@ async function addRoute() {
   if (!from) return;
   const to = await promptDialog({ title: 'Nouveau trajet', label: 'Arrivée', confirm: 'Ajouter' });
   if (!to) return;
-  setSetting('routes', [...routes(), { from: from.trim(), to: to.trim() }]);
+  saveRoutes([...routes(), { from: from.trim(), to: to.trim() }]);
 }
 
 export function renderOutside(extra, body, countEl) {

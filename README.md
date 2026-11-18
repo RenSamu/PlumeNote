@@ -92,4 +92,17 @@ Nouvel écran **Briefing** (premier du menu, lien `plume://briefing`, et c'est l
 - **Actualités** : flux RSS/Atom au choix (bouton « Sources »). Départ : Le Temps, RTS Info, Le Monde, Korben, BleepingComputer — adresses non vérifiées depuis le serveur de développement : le gestionnaire montre l'état de chaque source, remplacez ou retirez celles qui ne répondent pas ;
 - **Résumé rédigé par l'IA** (facultatif) : bouton « Résumer avec l'IA ». Rien ne part sans ce geste. Par défaut seuls les titres d'actualités sont envoyés ; la case « avec mes tâches et rendez-vous du jour » ajoute leurs intitulés. Le résumé est gardé pour la journée.
 - Côté serveur : fonction Supabase `supabase/functions/plume-assistant` (la clé Anthropic y reste). Installation pas à pas : `guide-assistant.html`. Elle refuse tout compte absent de `ALLOWED_EMAILS`.
-- Limite connue : le contenu du briefing est chargé à l'ouverture de l'écran (la notification de 7 h 30 le rappelle, elle ne le contient pas) ; surveiller les trains appli fermée demandera une tâche native d'arrière-plan.
+- Limite connue : le contenu du briefing est chargé à l'ouverture de l'écran (la notification de 7 h 30 le rappelle, elle ne le contient pas) ; les trains appli fermée : voir v0.9.0.
+
+
+## v0.9.0 — Alertes de train en arrière-plan + durcissement
+
+- **Alertes de retard** : sur l'écran « Météo et trains », bouton « Prévenir en cas de retard » sur un trajet → heure de départ habituelle (ex. 07:40). En semaine, dans la fenêtre de ±45 min autour de cette heure, une tâche Android (WorkManager, toutes les ~15 min, appli fermée) interroge transport.opendata.ch et envoie une notification si un des 3 prochains départs a ≥ 5 min de retard (nouvelle notification seulement si le retard change de ≥ 2 min). Bouton « Tester » : notification immédiate avec le prochain départ.
+- Limite : Android peut décaler les tâches d'arrière-plan (économie d'énergie) : précision de l'ordre de quelques minutes à ~15 min. Sur Samsung : Paramètres → Batterie → Plume → « Non restreint » pour de meilleurs résultats.
+- Code : `native/java/TrainWatch.java`, méthodes `setTrainWatch` / `checkTrainsNow` du plugin, `src/trainwatch.js`. `prepare-android.mjs` ajoute `androidx.work:work-runtime`.
+- **Sécurité** : sauvegarde automatique Android désactivée (`allowBackup=false`), taille des requêtes de la fonction serveur limitée (60 ko).
+
+## v0.9.1
+
+- Correctif : l'icône du bloc « Résumé » s'affichait comme du code SVG.
+- Correctif : le résumé IA pouvait être coupé en pleine phrase (limite de réponse trop basse) → limite relevée à 2000 et dernière ligne incomplète retirée. **Il faut redéployer la fonction** `plume-assistant` (copier le code du guide, Deploy).
