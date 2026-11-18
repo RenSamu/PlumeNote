@@ -8,6 +8,7 @@ import { renderBudget } from './budget.js';
 import { renderHealth } from './health.js';
 import { renderTimer, isRunning as timerRunning } from './timer.js';
 import { renderOutside } from './outside.js';
+import { renderBriefing } from './briefing.js';
 import { isTool } from './nav.js';
 import { openContactPicker, contactsSupported } from './people.js';
 import { h } from './ui.js';
@@ -79,6 +80,7 @@ export function renderSidebar(el) {
     h('button', { class: 'sb-search', type: 'button', onclick: nav(() => ctx.openPalette()) },
       h('span', { html: icon('search', 17) }), h('span', { class: 'sb-search-label' }, 'Rechercher'), h('kbd', {}, 'Ctrl K')),
     h('nav', { class: 'sb-nav', 'aria-label': 'Navigation' },
+      sbItem('news', 'Briefing', { active: r.c === 'briefing', onClick: nav(() => ctx.openCollection({ c: 'briefing' })) }),
       sbItem('file', 'Notes', { active: r.c === 'all', count: c.all, onClick: nav(() => ctx.openCollection({ c: 'all' })) }),
       sbItem('sun', "Aujourd'hui", { active: r.c === 'journal', onClick: nav(() => ctx.openToday()) }),
       sbItem('tasks', 'Tâches', {
@@ -143,6 +145,7 @@ export function collectionTitle(r = ctx.route) {
     case 'inbox': return 'Boîte de réception';
     case 'people': return 'Personnes';
     case 'habits': return 'Habitudes';
+    case 'briefing': return 'Briefing';
     case 'time': return 'Temps passé';
     case 'shopping': return 'Courses';
     case 'budget': return 'Budget';
@@ -219,7 +222,7 @@ export function renderList(els) {
   sort.hidden = isTasks || tool || r.c === 'journal' || r.c === 'trash';
   if (tool) {
     extra.dataset.tool = r.c;
-    ({ habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
+    ({ briefing: renderBriefing, habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
     return;
   }
 

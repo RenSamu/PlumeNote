@@ -63,6 +63,7 @@ export function openPalette() {
     { icon: 'people', label: 'Nouvelle fiche de personne', run: () => ctx.newPerson() },
     { icon: 'habit', label: 'Habitudes', run: () => ctx.openCollection({ c: 'habits' }) },
     { icon: 'clock', label: 'Temps passé', run: () => ctx.openCollection({ c: 'time' }) },
+    { icon: 'news', label: 'Briefing du jour', run: () => ctx.openCollection({ c: 'briefing' }) },
     { icon: 'cart', label: 'Courses', run: () => ctx.openCollection({ c: 'shopping' }) },
     { icon: 'wallet', label: 'Budget', run: () => ctx.openCollection({ c: 'budget' }) },
     { icon: 'heart', label: 'Santé : poids et séances', run: () => ctx.openCollection({ c: 'health' }) },

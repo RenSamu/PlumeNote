@@ -94,6 +94,13 @@ async function api(path, { method = 'GET', headers = {}, body, auth = true } = {
   return res;
 }
 
+/** Appelle une fonction serveur Supabase (Edge Function) avec la session de l'utilisateur. Rend le JSON de la réponse. */
+export async function callFunction(name, payload) {
+  if (!session) throw new SyncError('Connectez-vous à la synchronisation pour utiliser l’assistant.', 'auth');
+  const res = await api(`/functions/v1/${name}`, { method: 'POST', headers: JSON_H, body: JSON.stringify(payload) });
+  return res.json();
+}
+
 // ——— Connexion ———
 export async function requestCode(email) {
   await api('/auth/v1/otp', { method: 'POST', auth: false, headers: JSON_H, body: JSON.stringify({ email: email.trim(), create_user: true }) });

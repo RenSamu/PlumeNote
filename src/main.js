@@ -177,7 +177,7 @@ async function boot() {
   // ——— Rappels ———
   setHandlers({
     openNote: (id) => { if (getNote(id)) ctx.openNote(id); },
-    openToday: () => ctx.openToday(),
+    openToday: () => ctx.openCollection({ c: 'briefing' }), // la notification du matin ouvre le briefing
     openReview: () => ctx.openReview(),
     notice: (t) => toast(t, { duration: 5000 }),
     fallback: (t) => toast(`Rappel : ${t.text}`, { duration: 9000, action: { label: 'Ouvrir', onClick: () => ctx.openNote(t.noteId, { line: t.line }) } }),
@@ -220,6 +220,7 @@ async function boot() {
       quickDictate(mode);
     } else if (cmd === 'new') ctx.newNote();
     else if (cmd === 'today') ctx.openToday();
+    else if (cmd === 'briefing') ctx.openCollection({ c: 'briefing' });
     else if (cmd === 'tasks') ctx.openCollection({ c: 'tasks' });
     else if (cmd === 'inbox') ctx.openCollection({ c: 'inbox' });
     else if (cmd === 'review') ctx.openReview();

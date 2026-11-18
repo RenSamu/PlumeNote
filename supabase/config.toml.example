@@ -1,0 +1,3 @@
+# À fusionner dans supabase/config.toml si vous utilisez la CLI : la fonction exige un utilisateur connecté.
+[functions.plume-assistant]
+verify_jwt = true

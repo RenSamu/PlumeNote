@@ -84,3 +84,12 @@ Le menu est regroupé : **Suivi** (Habitudes, Santé, Minuteur, Temps passé), *
 ## v0.7.1 — dictée de tâches
 
 Une tâche dictée ou saisie rapidement comprend maintenant le jour en début ou en fin de phrase, avec ou sans heure : « demain migration Windows 11 », « appeler Marc lundi à 9 h », « dans 3 jours rendre le rapport », « le 15 novembre renouveler le certificat », « ce soir sortir les poubelles », « rappeler Paul à 16 h ». Le jour devient l'échéance (`@AAAA-MM-JJ`), donc la tâche apparaît dans Tâches, dans le widget et dans les rappels. Une tâche sans date écrite dans le journal du jour s'affiche aujourd'hui dans le widget.
+
+## v0.8.0 — Briefing du matin
+
+Nouvel écran **Briefing** (premier du menu, lien `plume://briefing`, et c'est lui qu'ouvre la notification du matin) :
+- résumé en une phrase, alertes (retard de train ≥ 5 min sur le **premier** trajet, pluie probable), rendez-vous, tâches du jour (en retard, prévues, sans date écrites dans le journal d'aujourd'hui) cochables, habitudes à faire, météo, prochains trains, actualités ;
+- **Actualités** : flux RSS/Atom au choix (bouton « Sources »). Départ : Le Temps, RTS Info, Le Monde, Korben, BleepingComputer — adresses non vérifiées depuis le serveur de développement : le gestionnaire montre l'état de chaque source, remplacez ou retirez celles qui ne répondent pas ;
+- **Résumé rédigé par l'IA** (facultatif) : bouton « Résumer avec l'IA ». Rien ne part sans ce geste. Par défaut seuls les titres d'actualités sont envoyés ; la case « avec mes tâches et rendez-vous du jour » ajoute leurs intitulés. Le résumé est gardé pour la journée.
+- Côté serveur : fonction Supabase `supabase/functions/plume-assistant` (la clé Anthropic y reste). Installation pas à pas : `guide-assistant.html`. Elle refuse tout compte absent de `ALLOWED_EMAILS`.
+- Limite connue : le contenu du briefing est chargé à l'ouverture de l'écran (la notification de 7 h 30 le rappelle, elle ne le contient pas) ; surveiller les trains appli fermée demandera une tâche native d'arrière-plan.
