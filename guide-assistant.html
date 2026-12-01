@@ -81,6 +81,19 @@ const TOOLS = [
     input_schema: { type: &#x27;object&#x27;, properties: {
       title: { type: &#x27;string&#x27; }, date: { type: &#x27;string&#x27;, description: &#x27;AAAA-MM-JJ&#x27; }, time: { type: &#x27;string&#x27;, description: &#x27;HH:MM&#x27; },
       minutes: { type: &#x27;number&#x27;, description: &#x27;Durée en minutes (60 par défaut).&#x27; } }, required: [&#x27;title&#x27;, &#x27;date&#x27;, &#x27;time&#x27;] } },
+  { name: &#x27;make_sheet&#x27;, description: &quot;Propose une fiche synthétique : résumé court, points clés, chiffres, suites possibles. L&#x27;utilisateur peut l&#x27;enregistrer comme note.&quot;,
+    input_schema: { type: &#x27;object&#x27;, properties: {
+      title: { type: &#x27;string&#x27; }, summary: { type: &#x27;string&#x27;, description: &#x27;Deux ou trois phrases.&#x27; },
+      points: { type: &#x27;array&#x27;, items: { type: &#x27;string&#x27; }, description: &#x27;Points clés (8 au plus).&#x27; },
+      figures: { type: &#x27;array&#x27;, items: { type: &#x27;object&#x27;, properties: { label: { type: &#x27;string&#x27; }, value: { type: &#x27;string&#x27; } }, required: [&#x27;label&#x27;, &#x27;value&#x27;] }, description: &#x27;Chiffres, dates, noms à retenir (8 au plus).&#x27; },
+      next: { type: &#x27;array&#x27;, items: { type: &#x27;string&#x27; }, description: &#x27;Suites possibles (5 au plus).&#x27; } }, required: [&#x27;title&#x27;, &#x27;summary&#x27;, &#x27;points&#x27;] } },
+  { name: &#x27;make_mindmap&#x27;, description: &quot;Propose une carte mentale : un sujet central, des branches et des sous-branches. L&#x27;utilisateur peut la corriger puis l&#x27;enregistrer comme note.&quot;,
+    input_schema: { type: &#x27;object&#x27;, properties: {
+      title: { type: &#x27;string&#x27;, description: &#x27;Sujet central.&#x27; },
+      branches: { type: &#x27;array&#x27;, description: &#x27;Branches principales (8 au plus).&#x27;, items: { type: &#x27;object&#x27;, properties: {
+        label: { type: &#x27;string&#x27; },
+        children: { type: &#x27;array&#x27;, description: &#x27;Sous-branches (6 au plus).&#x27;, items: { type: &#x27;object&#x27;, properties: {
+          label: { type: &#x27;string&#x27; }, children: { type: &#x27;array&#x27;, items: { type: &#x27;string&#x27; }, description: &#x27;Détails (4 au plus).&#x27; } }, required: [&#x27;label&#x27;] } } }, required: [&#x27;label&#x27;] } } }, required: [&#x27;title&#x27;, &#x27;branches&#x27;] } },
 ];
 
 const CHAT_SYSTEM = (today: string) =&gt; `Tu es l&#x27;agent personnel d&#x27;une personne qui vit en Valais (Suisse romande) et travaille dans l&#x27;informatique. Nous sommes le ${today} (heure de Suisse).
@@ -89,6 +102,7 @@ Le message de l&#x27;utilisateur peut contenir un bloc &lt;contexte&gt; : ce son
 Tu ne modifies rien toi-même. Pour agir, tu PROPOSES avec les outils create_task, create_note ou create_event : l&#x27;utilisateur voit chaque proposition et la valide ou la refuse. Ne dis donc jamais « c&#x27;est fait » : dis « je te propose ».
 Ne propose une action que si elle est utile et claire (pas plus de 5 par réponse). Convertis les dates relatives (« demain », « jeudi ») en dates exactes à partir de la date d&#x27;aujourd&#x27;hui.
 Si le contexte contient des extraits de notes numérotés [N1], [N2]…, appuie-toi dessus pour répondre et cite la source entre crochets juste après chaque information, par exemple « La migration est prévue jeudi [N2]. ». Si les extraits ne contiennent pas la réponse, dis-le clairement. Ne cite jamais un numéro qui n&#x27;existe pas.
+Pour une demande de fiche, de synthèse ou de résumé structuré, utilise make_sheet ; pour une carte mentale, utilise make_mindmap. Si une note est fournie dans le contexte, base-toi uniquement sur elle (ne rajoute pas de faits extérieurs). Pour un sujet libre sans note fournie, tu peux t&#x27;appuyer sur tes connaissances générales, en restant prudent sur les chiffres. Accompagne l&#x27;outil d&#x27;une phrase courte.
 N&#x27;invente rien : si tu n&#x27;as pas l&#x27;information dans le contexte, dis-le.`;
 
 const swissToday = () =&gt; new Intl.DateTimeFormat(&#x27;fr-CH&#x27;, { dateStyle: &#x27;full&#x27;, timeStyle: &#x27;short&#x27;, timeZone: &#x27;Europe/Zurich&#x27; }).format(new Date());
@@ -146,7 +160,7 @@ Deno.serve(async (req: Request) =&gt; {
       if (!raw.length || raw[raw.length - 1].role !== &#x27;user&#x27;) return json({ error: &#x27;Message manquant&#x27; }, 400);
       const context = clip(body.context, 9000);
       if (context) raw[raw.length - 1].content = `&lt;contexte&gt;\n${context}\n&lt;/contexte&gt;\n\n${raw[raw.length - 1].content}`;
-      const out = await ask(apiKey, { max_tokens: 1500, system: CHAT_SYSTEM(swissToday()), tools: TOOLS, messages: raw });
+      const out = await ask(apiKey, { max_tokens: 3000, system: CHAT_SYSTEM(swissToday()), tools: TOOLS, messages: raw });
       const blocks = out.content || [];
       const text = blocks.filter((b: any) =&gt; b.type === &#x27;text&#x27;).map((b: any) =&gt; b.text).join(&#x27;\n&#x27;).trim();
       const actions = blocks.filter((b: any) =&gt; b.type === &#x27;tool_use&#x27;).slice(0, 5)

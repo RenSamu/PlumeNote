@@ -2,6 +2,8 @@
 import { dictateSheet, supported as dictSupported } from './dictate-ui.js';
 import { h, openMenu, toast, lightbox, confirmDialog, promptDialog, hasLayer } from './ui.js';
 import { icon } from './icons.js';
+import { askAgent } from './agent.js';
+import { openMap, parseMap, mapNoteBody, countNodes } from './mindmap.js';
 import { ctx } from './ctx.js';
 import { createEditor, hooks } from './editor.js';
 import {
@@ -305,6 +307,13 @@ export function createNotePane(root) {
       { label: 'Copier le texte', icon: 'copy', onClick: async () => { try { await navigator.clipboard.writeText(noteAsMarkdown()); toast('Texte copié'); } catch { toast('Copie impossible ici.'); } } },
       { label: 'Exporter en Markdown', icon: 'download', onClick: () => saveTextFile(((n.title || 'note').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'note') + '.md', noteAsMarkdown()) },
       { label: 'Copier en texte brut', icon: 'copy', onClick: async () => { try { await navigator.clipboard.writeText(plainText(n.body).replace(/\n{3,}/g, '\n\n').trim()); toast('Texte brut copié'); } catch { toast('Copie impossible ici.'); } } },
+      { separator: true },
+      ...(countNodes(parseMap(n.body).tree) >= 2 ? [{ label: 'Voir en carte mentale', icon: 'map', onClick: () => {
+        const m = parseMap(n.body);
+        openMap({ title: n.title || m.title, tree: m.tree, editable: m.editable, onChange: (t) => { const text = mapNoteBody(m.title, t); setBody(n.id, text); editor.replaceExternal(text); } });
+      } }] : []),
+      { label: 'Fiche synthétique (agent)', icon: 'sheet', onClick: () => askAgent({ text: 'Fais une fiche synthétique de cette note.', noteIds: [n.id] }) },
+      { label: 'Carte mentale (agent)', icon: 'map', onClick: () => askAgent({ text: 'Fais une carte mentale de cette note.', noteIds: [n.id] }) },
       { separator: true },
       { label: 'Mode écriture', icon: 'nib', onClick: () => enterFocus() },
       { label: 'Versions', icon: 'restore', onClick: () => openVersions(n.id, { onRestore: (m) => editor.replaceExternal(m.body) }) },

@@ -12,6 +12,8 @@ import { peekNews, topNews } from './news.js';
 import { available, chat } from './assistant.js';
 import { dictateSheet, supported as dictSupported } from './dictate-ui.js';
 import { searchNotes, tokens } from './notesearch.js';
+import { cleanSheet, sheetMarkdown } from './fiche.js';
+import { openMap, treeFromAgent, mapNoteBody, countNodes } from './mindmap.js';
 
 const CHAT_KEY = 'plume.agentChat';
 const SCOPE_KEY = 'plume.agentScope';
@@ -57,6 +59,14 @@ export function cleanAction(a) {
     const minutes = Math.min(1440, Math.max(5, Math.round(Number(i.minutes) || 60)));
     return { tool: a.tool, input: { title, date: i.date, time: i.time.padStart(5, '0'), minutes }, label: 'Rendez-vous', detail: `${title} · ${i.date} ${i.time}` };
   }
+  if (a?.tool === 'make_sheet') {
+    const sheet = cleanSheet(i);
+    return sheet ? { tool: a.tool, input: { sheet }, label: 'Fiche', detail: sheet.title } : null;
+  }
+  if (a?.tool === 'make_mindmap') {
+    const tree = treeFromAgent(i);
+    return tree.children.length ? { tool: a.tool, input: { tree }, label: 'Carte mentale', detail: `${tree.label} · ${countNodes(tree)} éléments` } : null;
+  }
   return null;
 }
 
@@ -77,6 +87,16 @@ export async function applyAction(a) {
     if ((await cal.permission()) !== 'granted' && (await cal.requestAccess()) !== 'granted') throw new Error('Accès au calendrier refusé.');
     await cal.addEvent({ title: i.title, date: i.date, time: i.time, minutes: i.minutes });
     return 'Rendez-vous ajouté au calendrier.';
+  }
+  if (a.tool === 'make_sheet') {
+    const n = createNoteTitled(i.sheet.title);
+    setBody(n.id, sheetMarkdown(i.sheet, a.sourceTitles || []));
+    return { message: 'Fiche enregistrée comme note.', open: n.id };
+  }
+  if (a.tool === 'make_mindmap') {
+    const n = createNoteTitled(i.tree.label);
+    setBody(n.id, mapNoteBody(i.tree.label, i.tree));
+    return { message: 'Carte enregistrée comme note.', open: n.id };
   }
   throw new Error('Action inconnue.');
 }
@@ -127,6 +147,27 @@ export async function buildContext(scopes, now = new Date(), question = '', sour
       });
     }
   }
+  return out.join('\n');
+}
+
+// ——— Demande portant sur des notes choisies (depuis le menu d'une note) ———
+
+let pendingAsk = null;
+/** Ouvre l'agent avec une demande déjà écrite ; les notes désignées sont envoyées en entier (4 000 caractères au plus chacune). */
+export function askAgent({ text, noteIds = [] }) {
+  pendingAsk = { text, noteIds: noteIds.slice(0, 2) };
+  ctx.openCollection({ c: 'agent' });
+}
+function noteBlock(ids, sources) {
+  const out = ['Notes que l’utilisateur te confie pour cette demande (cite-les avec [N1], [N2]…) :'];
+  ids.forEach((id, i) => {
+    const n = getNote(id);
+    if (!n) return;
+    const ref = `N${i + 1}`;
+    const title = n.title || 'Sans titre';
+    sources.push({ ref, id, title });
+    out.push(`[${ref}] ${flat(title, 80)}\n${String(n.body || '').slice(0, 4000)}`);
+  });
   return out.join('\n');
 }
 
@@ -204,20 +245,37 @@ export function renderAgent(extra, body, countEl) {
 
   const actionCard = (m, a) => {
     const card = h('div', { class: 'ag-act' + (a.state ? ' ' + a.state : '') });
+    const rich = a.tool === 'make_sheet' || a.tool === 'make_mindmap';
+    const preview = () => {
+      if (a.tool === 'make_sheet') {
+        const sh = a.input.sheet;
+        return h('div', { class: 'ag-prev' }, sh.summary ? h('p', {}, sh.summary) : null,
+          sh.points.length ? h('ul', {}, ...sh.points.slice(0, 4).map((x) => h('li', {}, x))) : null,
+          sh.points.length > 4 || sh.figures.length || sh.next.length ? h('p', { class: 'ag-more' }, [sh.points.length > 4 ? `${sh.points.length - 4} autres points` : '', sh.figures.length ? `${sh.figures.length} à retenir` : '', sh.next.length ? `${sh.next.length} suite${sh.next.length > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ') + ' dans la note') : null);
+      }
+      if (a.tool === 'make_mindmap') return h('p', { class: 'ag-more' }, a.input.tree.children.map((c) => c.label).join(' · '));
+      return null;
+    };
     const paint = () => {
       card.className = 'ag-act' + (a.state ? ' ' + a.state : '');
+      const save1 = async () => {
+        try {
+          if (!a.sourceTitles && m.sources?.length && a.tool === 'make_sheet') a.sourceTitles = [...new Set(m.sources.map((x) => x.title))].slice(0, 6);
+          const r = await applyAction(a);
+          a.state = 'done'; a.note = typeof r === 'string' ? r : r.message; a.noteId = r.open || null; save(msgs); paint();
+          if (r.open) toast(r.message, { action: { label: 'Ouvrir', onClick: () => ctx.openNote(r.open) } });
+        } catch (e) { toast(e.message || 'Impossible d’ajouter.', { duration: 6000 }); }
+      };
       card.replaceChildren(
         h('div', { class: 'ag-act-t' }, h('b', {}, a.label), h('span', {}, a.detail)),
-        a.state === 'done' ? h('span', { class: 'ag-act-s' }, a.note || 'Fait') : a.state === 'no' ? h('span', { class: 'ag-act-s' }, 'Ignoré')
+        rich ? preview() : null,
+        a.state === 'done' ? h('div', { class: 'ag-act-b' }, h('span', { class: 'ag-act-s' }, a.note || 'Fait'),
+          a.noteId ? h('button', { class: 'btn btn-quiet sm', type: 'button', onclick: () => ctx.openNote(a.noteId) }, 'Ouvrir la note') : null)
+          : a.state === 'no' ? h('span', { class: 'ag-act-s' }, 'Ignoré')
           : h('div', { class: 'ag-act-b' },
             h('button', { class: 'btn btn-quiet sm', type: 'button', onclick: () => { a.state = 'no'; save(msgs); paint(); } }, 'Ignorer'),
-            h('button', { class: 'btn btn-primary sm', type: 'button', onclick: async () => {
-              try {
-                const r = await applyAction(a);
-                a.state = 'done'; a.note = typeof r === 'string' ? r : r.message; save(msgs); paint();
-                if (r.open) toast(r.message, { action: { label: 'Ouvrir', onClick: () => ctx.openNote(r.open) } });
-              } catch (e) { toast(e.message || 'Impossible d’ajouter.', { duration: 6000 }); }
-            } }, 'Ajouter')));
+            a.tool === 'make_mindmap' ? h('button', { class: 'btn btn-quiet sm', type: 'button', onclick: () => openMap({ title: a.input.tree.label, tree: a.input.tree, onChange: () => { a.detail = `${a.input.tree.label} · ${countNodes(a.input.tree)} éléments`; save(msgs); paint(); } }) }, 'Voir la carte') : null,
+            h('button', { class: 'btn btn-primary sm', type: 'button', onclick: save1 }, rich ? 'Enregistrer en note' : 'Ajouter')));
     };
     paint();
     return card;
@@ -238,6 +296,7 @@ export function renderAgent(extra, body, countEl) {
     } else list.replaceChildren(...msgs.map(bubble));
   };
 
+  let forced = null;
   const send = async () => {
     const text = field.value.trim();
     if (!text || busy) return;
@@ -253,10 +312,13 @@ export function renderAgent(extra, body, countEl) {
       const sources = [];
       const users = msgs.filter((m) => m.role === 'user');
       const question = users.length > 1 && tokens(text).length < 2 ? `${users[users.length - 2].text} ${text}` : text;
-      const context = await buildContext(read(SCOPE_KEY, ['jour']), new Date(), question, sources);
+      const pinned = forced; forced = null;
+      let context = await buildContext(pinned ? [] : read(SCOPE_KEY, ['jour']), new Date(), question, sources);
+      if (pinned) context = noteBlock(pinned.noteIds, sources);
       const r = await chat(asHistory(msgs), context);
       noteUse(r.usage);
       const actions = r.actions.map(cleanAction).filter(Boolean).map((a) => ({ ...a, state: '' }));
+      if (pinned) actions.forEach((x) => { if (x.tool === 'make_sheet') x.sourceTitles = [...new Set(sources.map((s) => s.title))]; });
       msgs.push({ role: 'assistant', text: r.text, actions, sources });
     } catch (e) {
       msgs.pop();
@@ -289,4 +351,5 @@ export function renderAgent(extra, body, countEl) {
   paintList(); paintStatus();
   body.replaceChildren(list, h('div', { class: 'ag-dock' }, status, h('div', { class: 'ag-row' }, micBtn, field, sendBtn)));
   body.scrollTop = body.scrollHeight;
+  if (pendingAsk) { const p = pendingAsk; pendingAsk = null; field.value = p.text; draft = p.text; forced = p; setTimeout(send, 0); }
 }

@@ -132,3 +132,11 @@ Nouvel écran **Briefing** (premier du menu, lien `plume://briefing`, et c'est l
 - Si aucune note ne correspond, l'agent le dit au lieu d'improviser.
 - La fonction serveur change (consigne de citation, contexte jusqu'à 9 000 caractères) : redéployer `plume-assistant`.
 - Limite connue : recherche par mots (pas par sens). « voiture » ne trouve pas « auto ». Une recherche par sens (embeddings) pourra venir plus tard si le besoin se confirme.
+
+## v1.3.0 — Étape 4 : fiches synthétiques et cartes mentales
+
+- **Depuis une note** (menu ⋯) : « Fiche synthétique (agent) » et « Carte mentale (agent) ». La note désignée (4 000 caractères au plus) est envoyée en entier à l'agent, avec rien d'autre, et il s'en tient à elle. On peut aussi demander une fiche ou une carte sur un sujet libre dans l'écran Agent.
+- **Fiche** : résumé, points clés, « À retenir » (chiffres, dates), suites possibles. « Enregistrer en note » crée une note avec l'étiquette `#fiche` ; si elle vient de notes, les sources sont ajoutées en liens `[[…]]`.
+- **Carte mentale** : une carte est une note (titre, `#carte`, liste à puces imbriquée). La liste est la source de vérité : modifier le texte modifie la carte, et corriger la carte réécrit le texte. Visionneuse SVG : touche un élément pour le renommer, lui ajouter un sous-élément, le supprimer, le replier ; boutons − / + pour le zoom ; ajustée à la largeur de l'écran à l'ouverture.
+- **Voir en carte mentale** (menu ⋯ de n'importe quelle note) : les titres `##` deviennent des branches et les puces des sous-éléments. Les notes qui contiennent d'autres textes s'ouvrent en lecture seule (rien n'est réécrit).
+- Fonction serveur : nouveaux outils `make_sheet` et `make_mindmap`, réponses jusqu'à 3 000 unités ; redéployer `plume-assistant`.

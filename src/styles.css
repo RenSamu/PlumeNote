@@ -805,3 +805,30 @@ kbd { font: 500 11px/1 var(--ui); color: var(--muted); background: var(--surface
 
 .lp-body:has(.ag-dock) { display: flex; flex-direction: column; }
 .lp-body:has(.ag-dock) .ag-list { flex: 1; }
+
+/* ───────── Fiches et cartes mentales ───────── */
+:root { --mm-0: #f2a33a; --mm-1: #e0765f; --mm-2: #d4a62a; --mm-3: #5aa97a; --mm-4: #4f9bc9; --mm-5: #8f7fd1; --mm-6: #c76d9b; }
+.mm-sheet .sheet-body { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+.mm-wrap { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; height: min(78vh, 720px); }
+.mm-view { flex: 1; overflow: auto; padding: 12px; touch-action: pan-x pan-y pinch-zoom; background: var(--bg-0); }
+.mm-svg { display: block; }
+.mm-link { fill: none; stroke-width: 2; opacity: 0.55; }
+.mm-node { cursor: pointer; }
+.mm-node rect { fill: var(--surface); stroke: var(--c); stroke-width: 1.6; }
+.mm-node.root rect { fill: var(--amber); stroke: var(--amber); }
+.mm-node text { fill: var(--text); font: 13px var(--ui); pointer-events: none; }
+.mm-node.root text { fill: #1a1209; font-weight: 650; }
+.mm-node.sel rect { stroke-width: 3; }
+.mm-node:focus-visible rect { stroke-width: 3; stroke: var(--text); }
+.mm-fold { fill: var(--c); } .mm-fold-t { fill: #1a1209; font: 700 10px var(--ui); pointer-events: none; }
+.mm-zoom { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.mm-bar { flex: none; border-top: 1px solid var(--line); padding: 8px 12px calc(var(--safe-bottom) + 8px); display: flex; flex-direction: column; gap: 6px; background: var(--bg-1); }
+.mm-hint, .mm-sel { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.mm-sel { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.mm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn.danger { color: var(--danger, #e5645a); }
+.ag-prev { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.ag-prev p, .ag-prev ul { margin: 0; } .ag-prev ul { padding-left: 1.1em; }
+.ag-more { margin: 0; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --mm-2: #b8860b; --mm-3: #3a8a5c; --mm-4: #2f7fb0; --mm-5: #6f5fc0; } }
+.mm-view { padding-top: 48px; }
