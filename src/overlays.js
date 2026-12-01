@@ -1,4 +1,5 @@
 // Calques : sélecteur d'échéance, palette de commandes, réglages.
+import { APP } from './brand.js';
 import { h, openLayer, openSheet, toast, confirmDialog } from './ui.js';
 import { icon } from './icons.js';
 import { ctx } from './ctx.js';
@@ -63,6 +64,8 @@ export function openPalette() {
     { icon: 'people', label: 'Nouvelle fiche de personne', run: () => ctx.newPerson() },
     { icon: 'habit', label: 'Habitudes', run: () => ctx.openCollection({ c: 'habits' }) },
     { icon: 'clock', label: 'Temps passé', run: () => ctx.openCollection({ c: 'time' }) },
+    { icon: 'search', label: 'Interroger mes notes', run: () => { try { const c = JSON.parse(localStorage.getItem('plume.agentScope')) || ['jour']; if (!c.includes('notes')) localStorage.setItem('plume.agentScope', JSON.stringify([...c, 'notes'])); } catch {} ctx.openCollection({ c: 'agent' }); } },
+    { icon: 'speech', label: 'Parler à l’agent', run: () => ctx.openCollection({ c: 'agent' }) },
     { icon: 'news', label: 'Briefing du jour', run: () => ctx.openCollection({ c: 'briefing' }) },
     { icon: 'cart', label: 'Courses', run: () => ctx.openCollection({ c: 'shopping' }) },
     { icon: 'wallet', label: 'Budget', run: () => ctx.openCollection({ c: 'budget' }) },
@@ -168,6 +171,11 @@ export function openSettings() {
           h('h3', {}, 'Capture'),
           toggle('Ouvrir sur une nouvelle note', "L'application se lance prête à écrire, sans passer par la liste.", state.settings.openOnNew, (v) => setSetting('openOnNew', v))),
         h('section', {},
+          h('h3', {}, 'Agent'),
+          h('div', { class: 'set-row' }, h('div', { class: 'set-text' }, h('div', { class: 'set-label' }, 'Demandes par jour'), h('div', { class: 'set-desc' }, 'Limite pour maîtriser le coût. L’agent ne voit que ce que vous cochez dans son écran.')),
+            h('input', { class: 'field narrow', type: 'number', min: '1', max: '200', value: String(state.settings.agentDaily || 30), 'aria-label': 'Demandes à l’agent par jour',
+              onchange: (e) => { const v = Math.max(1, Math.min(200, parseInt(e.target.value, 10) || 30)); e.target.value = String(v); setSetting('agentDaily', v); } }))),
+        h('section', {},
           h('h3', {}, 'Rappels'),
           h('div', { class: 'set-row' }, h('div', { class: 'set-text' }, h('div', { class: 'set-label' }, 'Notifications'), permText), permBtn),
           h('div', { class: 'set-row' }, h('div', { class: 'set-text' }, h('div', { class: 'set-label' }, 'Heure par défaut'), h('div', { class: 'set-desc' }, "Pour une échéance sans heure précise.")), time),
@@ -197,7 +205,7 @@ export function openSettings() {
           h('h3', {}, 'Raccourcis'),
           h('dl', { class: 'keys' },
             ...[['Ctrl K', 'Palette de commandes'], ['Alt N', 'Nouvelle note'], ['Alt J', "Note d'aujourd'hui"], ['Alt T', 'Tâches'], ['Échap', 'Fermer / retour']].flatMap(([k, d]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, d)]))),
-        h('p', { class: 'about' }, `Plume ${VERSION} · fait pour aller vite`));
+        h('p', { class: 'about' }, `${APP} ${VERSION} · fait pour aller vite`));
     },
   });
 }

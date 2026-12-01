@@ -14,6 +14,7 @@ const watch = args.has('--watch');
 const serve = args.has('--serve');
 const single = args.has('--single');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const brand = JSON.parse(readFileSync('brand.json', 'utf8')).name; // nom affiché : un seul endroit à changer (brand.json)
 
 const walk = (dir) => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);
@@ -21,8 +22,11 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => {
 });
 
 function copyStatic() {
-  cpSync('src/index.html', 'www/index.html');
-  cpSync('src/manifest.webmanifest', 'www/manifest.webmanifest');
+  const named = (f) => readFileSync(f, 'utf8').replaceAll('Plume', brand);
+  writeFileSync('www/index.html', named('src/index.html'));
+  writeFileSync('www/manifest.webmanifest', named('src/manifest.webmanifest'));
+  const cap = JSON.parse(readFileSync('capacitor.config.json', 'utf8'));
+  if (cap.appName !== brand) { cap.appName = brand; writeFileSync('capacitor.config.json', JSON.stringify(cap, null, 2) + '\n'); }
   if (existsSync('assets/web-icons')) cpSync('assets/web-icons', 'www/icons', { recursive: true });
 }
 
@@ -59,7 +63,7 @@ const options = {
   loader: { '.woff2': 'file' },
   assetNames: 'fonts/[name]-[hash]',
   logLevel: 'info',
-  define: { __VERSION__: JSON.stringify(pkg.version) },
+  define: { __VERSION__: JSON.stringify(pkg.version), __APP_NAME__: JSON.stringify(brand) },
   legalComments: 'none',
 };
 

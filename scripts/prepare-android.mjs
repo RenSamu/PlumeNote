@@ -4,6 +4,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+const BRAND = JSON.parse(fs.readFileSync('brand.json', 'utf8')).name;
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 process.chdir(root);
@@ -50,7 +51,7 @@ if (!xml.includes(MARK)) {
   xml = xml.replace(/(<\/activity>)/, `${filters}$1`);
 
   const components = `
-        <receiver android:name=".PlumeWidget" android:exported="true" android:label="Plume">
+        <receiver android:name=".PlumeWidget" android:exported="true" android:label="${BRAND}">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/plume_widget_info" />
         </receiver>
@@ -89,7 +90,7 @@ $1`);
   let t = fs.readFileSync(mf, 'utf8');
   if (!t.includes('.AgendaWidget')) {
     t = t.replace(/(<\/application>)/, `
-        <receiver android:name=".AgendaWidget" android:exported="true" android:label="Plume Agenda">
+        <receiver android:name=".AgendaWidget" android:exported="true" android:label="${BRAND} Agenda">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/agenda_widget_info" />
         </receiver>

@@ -28,3 +28,11 @@ export async function summarizeBriefing(news, context = '') {
   try { localStorage.setItem(KEY, JSON.stringify({ day: ymd(new Date()), key: cacheKey(news, context), text })); } catch {}
   return text;
 }
+
+/** Un échange avec l'agent. Rend { text, actions, usage } ; les actions ne sont que des propositions. */
+export async function chat(messages, context = '') {
+  const payload = { kind: 'chat', messages: messages.slice(-12).map((m) => ({ role: m.role, content: String(m.content).slice(0, 2000) })), context: context.slice(0, 9000) };
+  const out = fake() ? await fake()(payload) : await callFunction('plume-assistant', payload);
+  if (out?.error) throw new Error(out.error);
+  return { text: String(out?.text || '').trim(), actions: Array.isArray(out?.actions) ? out.actions : [], usage: out?.usage || null };
+}

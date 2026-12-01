@@ -1,4 +1,5 @@
 // Rappels de tâches : notifications locales (APK) ou minuteries tant que l'app est ouverte (web).
+import { APP } from './brand.js';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { App as CapApp } from '@capacitor/app';
@@ -157,7 +158,7 @@ export async function morningBriefs(now = new Date()) {
       title: day.toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long' }),
       body: parts.join(' · '),
       largeBody: lines.slice(0, 12).join('\n'),
-      summaryText: 'Plume',
+      summaryText: APP,
       schedule: { at, allowWhileIdle: true },
       extra: { today: true },
       smallIcon: 'ic_stat_plume',
@@ -229,7 +230,7 @@ async function doReschedule() {
       if (perm.display !== 'granted') return;
       const notifications = tasks.slice(0, MAX_SCHEDULED).map((t) => ({
         id: hash(`${t.noteId}|${t.line}|${t.text}`),
-        title: t.noteTitle || 'Plume',
+        title: t.noteTitle || APP,
         body: (t.rec ? '↻ ' : '') + t.text,
         schedule: { at: t.at, allowWhileIdle: true },
         actionTypeId: ACTION_TYPE,
@@ -257,7 +258,7 @@ async function doReschedule() {
 function fire(t) {
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
-      const n = new Notification(t.noteTitle || 'Plume', { body: t.text, tag: `${t.noteId}-${t.line}` });
+      const n = new Notification(t.noteTitle || APP, { body: t.text, tag: `${t.noteId}-${t.line}` });
       n.onclick = () => { window.focus(); onOpenNote(t.noteId); n.close(); };
       return;
     } catch {}

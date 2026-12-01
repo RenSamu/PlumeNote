@@ -7,7 +7,7 @@ import {
 
 const TRASH_DAYS = 30;
 const DEFAULT_SETTINGS = {
-  openOnNew: true,
+  openOnNew: false,
   reminderTime: '09:00',
   morningOn: true,
   morningTime: '07:30',
@@ -225,7 +225,7 @@ export const foldersList = () => [...state.folders.values()].sort((a, b) => a.na
 export function liveNotes() { return [...state.notes.values()].filter((n) => !n.deletedAt); }
 
 /** Les éléments de la boîte de réception et les fiches de personnes ont leur propre rubrique. */
-const DATA_KIND = new Set(['shopping', 'budget', 'health']);
+export const DATA_KIND = new Set(['shopping', 'budget', 'health']);
 const apart = (n) => n.kind === 'inbox' || n.kind === 'person' || n.kind === 'habit' || n.kind === 'template' || n.kind === 'shopping' || n.kind === 'budget' || n.kind === 'health';
 
 export function query({ view = 'all', folderId = null, tag = null, text = '' } = {}) {

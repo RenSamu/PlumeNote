@@ -1,4 +1,5 @@
 // Plume — démarrage, routage, actions.
+import { APP } from './brand.js';
 import { dictateSheet, supported as dictSupported } from './dictate-ui.js';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
@@ -9,7 +10,7 @@ import { parseHash, hashFor, go, isTool } from './nav.js';
 import {
   init, subscribe, state, createDraft, dailyFor, setBody, togglePin, flush, setSetting, getNote, query, uid, appendTaskToToday,
 } from './store.js';
-import { renderSidebar, renderList, sortMenu, collectionTitle } from './panes.js';
+import { renderSidebar, renderList, renderSpaces, sortMenu, collectionTitle } from './panes.js';
 import { createNotePane } from './notepane.js';
 import { openPalette, openSettings } from './overlays.js';
 import { setHandlers, reschedule } from './reminders.js';
@@ -25,12 +26,12 @@ import * as storeAll from './store.js';
 
 const native = Capacitor.isNativePlatform();
 
-const WELCOME = `# Bienvenue dans Plume
+const WELCOME = `# Bienvenue dans ${APP}
 
 La première ligne d'une note en est le titre. Le reste, c'est à vous.
 
 ## Premiers pas
-- [x] Ouvrir Plume : la note est déjà prête à recevoir vos mots
+- [x] Ouvrir ${APP} : la note est déjà prête à recevoir vos mots
 - [ ] Cocher cette case d'un seul geste
 - [ ] Tester un rappel @demain 9h
 - [ ] Ajouter une photo, une note vocale ou un PDF depuis la barre du bas
@@ -53,6 +54,7 @@ function buildShell(root) {
   const searchInput = h('input', { class: 'lp-input', type: 'search', placeholder: 'Filtrer cette liste', 'aria-label': 'Filtrer cette liste', enterKeyHint: 'search', autocomplete: 'off' });
   const extra = h('div', { class: 'lp-extra' });
   const body = h('div', { class: 'lp-body', role: 'list' });
+  const spaces = h('nav', { class: 'spaces', 'aria-label': 'Espaces' });
   const fab = h('button', { class: 'fab', type: 'button', 'aria-label': 'Nouvelle note', onclick: () => ctx.newNote(), html: icon('plus', 26) });
 
   const listpane = h('section', { class: 'listpane', 'aria-label': 'Liste' },
@@ -61,12 +63,12 @@ function buildShell(root) {
       h('div', { class: 'lp-titles' }, title, count),
       sortBtn, searchBtn, newBtn),
     h('div', { class: 'lp-search' }, h('span', { html: icon('search', 17) }), searchInput),
-    extra, body, fab);
+    extra, body, fab, spaces);
 
   const notepaneEl = h('main', { class: 'notepane', id: 'notepane', 'aria-label': 'Note' });
   const shell = h('div', { class: 'app', id: 'shell' }, sidebar, drawerScrim, listpane, notepaneEl);
   root.replaceChildren(shell);
-  return { shell, sidebar, listEls: { title, count, extra, body, search: searchInput, sort: sortBtn, fab }, searchInput, notepaneEl };
+  return { shell, sidebar, listEls: { title, count, extra, body, search: searchInput, sort: sortBtn, fab, spaces }, searchInput, notepaneEl };
 }
 
 async function boot() {
@@ -81,8 +83,9 @@ async function boot() {
   // ——— Rendu ———
   const renderAll = frame(() => {
     renderSidebar(sidebar);
+    renderSpaces(listEls.spaces);
     renderList(listEls);
-    document.title = ctx.route.note ? (getNote(ctx.route.note)?.title || 'Plume') + ' · Plume' : collectionTitle() + ' · Plume';
+    document.title = ctx.route.note ? (getNote(ctx.route.note)?.title || APP) + ' · ' + APP : collectionTitle() + ' · ' + APP;
   });
   ctx.refreshList = renderAll;
   subscribe((e) => {
@@ -234,14 +237,14 @@ async function boot() {
       if (closeTopLayer()) return;
       if (shell.dataset.drawer === 'open') { ctx.closeDrawer(); return; }
       if (ctx.route.note) { ctx.closeNote(); return; }
-      if (ctx.route.c !== 'all' || ctx.query) { ctx.openCollection({ c: 'all' }); return; }
+      if (ctx.route.c !== 'briefing' || ctx.query) { ctx.openCollection({ c: 'briefing' }); return; }
       CapApp.exitApp();
     });
     CapApp.addListener('pause', () => { flush(); refreshWidget(0); });
     try {
       const l = await CapApp.getLaunchUrl();
       if (l?.url) launchedFromLink = true;
-      history.replaceState({ depth: 0 }, '', hashFor({ c: 'all' }));
+      history.replaceState({ depth: 0 }, '', hashFor({ c: 'briefing' }));
       ctx.route = parseHash();
       if (l?.url) handleLink(l.url);
     } catch {}
@@ -257,9 +260,12 @@ async function boot() {
     first = n.id;
   } else if (!state.settings.welcomed) setSetting('welcomed', true);
 
+  // Nouvel accueil : l'appli s'ouvre sur « Aujourd'hui » (une seule fois on retire l'ouverture sur une note vierge ; réactivable dans les réglages).
+  if (!state.settings.homeV1) { setSetting('homeV1', true); setSetting('openOnNew', false); }
+
   const fresh = !location.hash || location.hash === '#/' || location.hash === '#';
   if (fresh && !launchedFromLink) {
-    history.replaceState({ depth: 0 }, '', hashFor({ c: 'all' }));
+    history.replaceState({ depth: 0 }, '', hashFor({ c: first || state.settings.openOnNew ? 'all' : 'briefing' }));
     ctx.route = parseHash();
     applyRoute();
     if (first) ctx.openNote(first);
@@ -283,5 +289,5 @@ async function boot() {
 boot().catch((e) => {
   console.error(e);
   const root = document.getElementById('app');
-  root.replaceChildren(h('div', { class: 'boot-error' }, h('h1', {}, 'Plume ne peut pas démarrer'), h('p', {}, 'Le stockage local est indisponible (navigation privée ou stockage bloqué ?).'), h('pre', {}, String(e?.message || e))));
+  root.replaceChildren(h('div', { class: 'boot-error' }, h('h1', {}, `${APP} ne peut pas démarrer`), h('p', {}, 'Le stockage local est indisponible (navigation privée ou stockage bloqué ?).'), h('pre', {}, String(e?.message || e))));
 });

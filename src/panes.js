@@ -9,6 +9,9 @@ import { renderHealth } from './health.js';
 import { renderTimer, isRunning as timerRunning } from './timer.js';
 import { renderOutside } from './outside.js';
 import { renderBriefing } from './briefing.js';
+import { renderSuivis } from './suivis.js';
+import { renderAgent } from './agent.js';
+import { APP } from './brand.js';
 import { isTool } from './nav.js';
 import { openContactPicker, contactsSupported } from './people.js';
 import { h } from './ui.js';
@@ -75,28 +78,28 @@ export function renderSidebar(el) {
 
   el.replaceChildren(
     h('div', { class: 'sb-head' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', html: icon('nib', 22) }), h('span', { class: 'brand-name' }, 'Plume')),
+      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', html: icon('nib', 22) }), h('span', { class: 'brand-name' }, APP)),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Nouvelle note', title: 'Nouvelle note (Alt+N)', onclick: nav(() => ctx.newNote()), html: icon('plus', 20) })),
     h('button', { class: 'sb-search', type: 'button', onclick: nav(() => ctx.openPalette()) },
       h('span', { html: icon('search', 17) }), h('span', { class: 'sb-search-label' }, 'Rechercher'), h('kbd', {}, 'Ctrl K')),
     h('nav', { class: 'sb-nav', 'aria-label': 'Navigation' },
-      sbItem('news', 'Briefing', { active: r.c === 'briefing', onClick: nav(() => ctx.openCollection({ c: 'briefing' })) }),
+      sbItem('sun', 'Aujourd’hui', { active: r.c === 'briefing', onClick: nav(() => ctx.openCollection({ c: 'briefing' })) }),
+      sbItem('speech', 'Agent', { active: r.c === 'agent', onClick: nav(() => ctx.openCollection({ c: 'agent' })) }),
       sbItem('file', 'Notes', { active: r.c === 'all', count: c.all, onClick: nav(() => ctx.openCollection({ c: 'all' })) }),
-      sbItem('sun', "Aujourd'hui", { active: r.c === 'journal', onClick: nav(() => ctx.openToday()) }),
+      sbItem('file', 'Journal du jour', { active: r.c === 'journal', onClick: nav(() => ctx.openToday()) }),
       sbItem('tasks', 'Tâches', {
         active: r.c === 'tasks', count: ts.overdue || ts.open, accent: ts.overdue > 0,
         onClick: nav(() => ctx.openCollection({ c: 'tasks' })),
       }),
       sbItem('inbox', 'Boîte de réception', { active: r.c === 'inbox', count: c.inbox, accent: c.inbox > 0, onClick: nav(() => ctx.openCollection({ c: 'inbox' })) }),
-      sbGroup('suivi', 'Suivi', ['habits', 'time', 'health', 'timer'], r, { badge: pendingToday().length || (timerRunning() ? '▶' : '') }, [
+      sbGroup('suivi', 'Suivis', ['suivis', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], r, { badge: pendingToday().length || (timerRunning() ? '▶' : '') || shoppingOpen() || '' }, [
+        sbItem('review', 'Vue d’ensemble', { active: r.c === 'suivis', onClick: nav(() => ctx.openCollection({ c: 'suivis' })) }),
         sbItem('habit', 'Habitudes', { active: r.c === 'habits', count: pendingToday().length, onClick: nav(() => ctx.openCollection({ c: 'habits' })) }),
-        sbItem('heart', 'Santé', { active: r.c === 'health', onClick: nav(() => ctx.openCollection({ c: 'health' })) }),
-        sbItem('timer', 'Minuteur', { active: r.c === 'timer', count: timerRunning() ? '▶' : '', accent: timerRunning(), onClick: nav(() => ctx.openCollection({ c: 'timer' })) }),
-        sbItem('clock', 'Temps passé', { active: r.c === 'time', onClick: nav(() => ctx.openCollection({ c: 'time' })) }),
-      ]),
-      sbGroup('quotidien', 'Quotidien', ['shopping', 'budget', 'outside'], r, { badge: shoppingOpen() }, [
-        sbItem('cart', 'Courses', { active: r.c === 'shopping', count: shoppingOpen(), onClick: nav(() => ctx.openCollection({ c: 'shopping' })) }),
+        sbItem('heart', 'Santé et sport', { active: r.c === 'health', onClick: nav(() => ctx.openCollection({ c: 'health' })) }),
         sbItem('wallet', 'Budget', { active: r.c === 'budget', onClick: nav(() => ctx.openCollection({ c: 'budget' })) }),
+        sbItem('clock', 'Temps passé', { active: r.c === 'time', onClick: nav(() => ctx.openCollection({ c: 'time' })) }),
+        sbItem('timer', 'Minuteur', { active: r.c === 'timer', count: timerRunning() ? '▶' : '', accent: timerRunning(), onClick: nav(() => ctx.openCollection({ c: 'timer' })) }),
+        sbItem('cart', 'Courses', { active: r.c === 'shopping', count: shoppingOpen(), onClick: nav(() => ctx.openCollection({ c: 'shopping' })) }),
         sbItem('cloud', 'Météo et trains', { active: r.c === 'outside', onClick: nav(() => ctx.openCollection({ c: 'outside' })) }),
       ]),
       sbGroup('savoir', 'Personnes et modèles', ['people'], r, {}, [
@@ -134,6 +137,24 @@ export function folderMenu(anchor, f) {
   ]);
 }
 
+// ——— Barre d'espaces (téléphone et tablette) ———
+
+const SPACES = [
+  { id: 'today', label: 'Aujourd’hui', ic: 'sun', routes: ['briefing'], open: () => ctx.openCollection({ c: 'briefing' }) },
+  { id: 'agent', label: 'Agent', ic: 'speech', routes: ['agent'], open: () => ctx.openCollection({ c: 'agent' }) },
+  { id: 'notes', label: 'Notes', ic: 'file', routes: ['all', 'journal', 'tasks', 'inbox', 'people', 'folder', 'tag', 'trash'], open: () => ctx.openCollection({ c: 'all' }) },
+  { id: 'suivis', label: 'Suivis', ic: 'habit', routes: ['suivis', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], open: () => ctx.openCollection({ c: 'suivis' }) },
+];
+export function renderSpaces(el) {
+  const c = ctx.route.c;
+  const left = pendingToday().length;
+  el.replaceChildren(...SPACES.map((sp) => h('button', {
+    class: 'space-tab' + (sp.routes.includes(c) ? ' active' : ''), type: 'button', 'aria-current': sp.routes.includes(c) ? 'page' : null,
+    onclick: () => sp.open(),
+  }, h('span', { html: icon(sp.ic, 22) }), h('span', {}, sp.label),
+  sp.id === 'suivis' && left ? h('i', { class: 'space-dot', 'aria-label': `${left} habitudes à faire` }) : null)));
+}
+
 // ——— Liste ———
 
 export function collectionTitle(r = ctx.route) {
@@ -145,7 +166,9 @@ export function collectionTitle(r = ctx.route) {
     case 'inbox': return 'Boîte de réception';
     case 'people': return 'Personnes';
     case 'habits': return 'Habitudes';
-    case 'briefing': return 'Briefing';
+    case 'briefing': return 'Aujourd’hui';
+    case 'suivis': return 'Suivis';
+    case 'agent': return 'Agent';
     case 'time': return 'Temps passé';
     case 'shopping': return 'Courses';
     case 'budget': return 'Budget';
@@ -222,7 +245,7 @@ export function renderList(els) {
   sort.hidden = isTasks || tool || r.c === 'journal' || r.c === 'trash';
   if (tool) {
     extra.dataset.tool = r.c;
-    ({ briefing: renderBriefing, habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
+    ({ briefing: renderBriefing, suivis: renderSuivis, agent: renderAgent, habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
     return;
   }
 
@@ -262,7 +285,7 @@ export function renderList(els) {
   body.replaceChildren();
   if (!list.length) {
     if (ctx.query) body.appendChild(emptyState({ title: 'Aucun résultat', text: `Rien ne correspond à « ${ctx.query} ».` }));
-    else if (r.c === 'inbox') body.appendChild(emptyState({ title: 'Boîte de réception vide', text: 'Partagez un lien, un texte ou une capture vers Plume depuis une autre application : tout arrive ici, prêt à trier.' }));
+    else if (r.c === 'inbox') body.appendChild(emptyState({ title: 'Boîte de réception vide', text: `Partagez un lien, un texte ou une capture vers ${APP} depuis une autre application : tout arrive ici, prêt à trier.` }));
     else if (r.c === 'people') body.appendChild(emptyState({ title: 'Aucune fiche de personne', text: 'Une fiche par personne : coordonnées, notes, et tout ce qui la mentionne avec [[son nom]].', action: { label: 'Nouvelle fiche', onClick: () => ctx.newPerson() } }));
     else if (r.c === 'trash') body.appendChild(emptyState({ title: 'La corbeille est vide', text: 'Les notes supprimées restent ici 30 jours.' }));
     else if (r.c === 'journal') body.appendChild(emptyState({ title: 'Pas encore de journal', text: 'Une note par jour, créée au moment où vous l\'ouvrez.', action: { label: "Ouvrir aujourd'hui", onClick: () => ctx.openToday() } }));

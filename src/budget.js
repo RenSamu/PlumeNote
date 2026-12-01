@@ -3,6 +3,7 @@
 //   plafond:: 2500
 //   2026-11-02 | -12.50 | Alimentation | Migros
 //   2026-11-05 | 3200 | Salaire |
+import { APP } from './brand.js';
 import { h } from './ui.js';
 import { icon } from './icons.js';
 import { ctx } from './ctx.js';
@@ -84,7 +85,7 @@ export function renderBudget(extra, body, countEl) {
     h('button', { class: 'icon-btn bd-next', type: 'button', 'aria-label': 'Mois suivant', onclick: () => { month = shift(month, 1); ctx.refreshList(); }, html: icon('back', 20) })));
 
   if (!entries.length) {
-    body.appendChild(empty(icon('wallet', 40), 'Rien ce mois-ci', 'Saisissez une dépense ou un revenu ci-dessus. Tout reste sur votre compte Plume, sans lien avec votre banque.'));
+    body.appendChild(empty(icon('wallet', 40), 'Rien ce mois-ci', `Saisissez une dépense ou un revenu ci-dessus. Tout reste sur votre compte ${APP}, sans lien avec votre banque.`));
     return;
   }
   body.appendChild(h('div', { class: 'bd-sum' },

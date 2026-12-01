@@ -1,4 +1,5 @@
 // Bloc « Agenda » affiché en haut des notes du jour : rendez-vous du téléphone, tâches à faire, semaine à venir.
+import { APP } from './brand.js';
 import { h, toast } from './ui.js';
 import { icon } from './icons.js';
 import { ctx } from './ctx.js';
@@ -81,7 +82,7 @@ export function createAgenda() {
     } else {
       message = access === 'denied'
         ? 'L’accès au calendrier est refusé. Autorisez-le dans les réglages du téléphone, puis réessayez.'
-        : 'Plume peut afficher vos rendez-vous du jour. Elle ne les modifie jamais sans votre accord.';
+        : `${APP} peut afficher vos rendez-vous du jour. L’appli ne les modifie jamais sans votre accord.`;
       action = h('button', { class: 'btn btn-primary sm', type: 'button', onclick: async () => {
         const r = await cal.requestAccess();
         cache = null;

@@ -106,3 +106,29 @@ Nouvel écran **Briefing** (premier du menu, lien `plume://briefing`, et c'est l
 
 - Correctif : l'icône du bloc « Résumé » s'affichait comme du code SVG.
 - Correctif : le résumé IA pouvait être coupé en pleine phrase (limite de réponse trop basse) → limite relevée à 2000 et dernière ligne incomplète retirée. **Il faut redéployer la fonction** `plume-assistant` (copier le code du guide, Deploy).
+
+## v1.0.0 — Étape 1 de la refonte : accueil « Aujourd'hui » et nouveau nom
+
+- **Nom** : défini dans `brand.json` (« Aube »). Un seul endroit à changer : le build l'applique à l'écran, au manifeste web, à `capacitor.config.json` et aux libellés des widgets. L'identifiant technique de l'appli ne change pas : l'APK s'installe par-dessus l'ancienne et garde toutes les données. Si l'icône ou le nom du lanceur ne change pas tout de suite, redémarrer le lanceur.
+- **Accueil** : l'appli s'ouvre sur « Aujourd'hui » (le briefing). L'ancienne option « Ouvrir sur une nouvelle note » est désactivée une fois (réactivable dans les réglages). La note du jour s'appelle maintenant « Journal du jour ».
+- **Trois espaces** (barre du bas sur téléphone) : Aujourd'hui, Notes, Suivis. Le menu latéral regroupe tous les suivis dans un seul groupe.
+- **Suivis** : nouvelle vue d'ensemble (habitudes, santé et sport, budget, temps passé, minuteur, courses, météo et trains). Chaque carte ouvre son écran.
+- La notification du matin, le widget et le bouton Retour d'Android reviennent à « Aujourd'hui ».
+
+## v1.1.0 — Étape 2 : l'agent en conversation
+
+- Nouvel espace **Agent** (4e onglet, menu latéral, palette, bouton « Demander à l'agent » du briefing). Dictée par le micro.
+- **Il propose, tu valides** : l'agent ne modifie rien. Ses propositions (tâche, note, rendez-vous du calendrier) s'affichent en cartes ; rien n'est fait avant « Ajouter ». Les propositions invalides (date impossible, outil inconnu) sont écartées avant affichage.
+- **Il ne voit que ce que tu coches** : Ma journée (tâches, rendez-vous, habitudes du jour), Ma semaine (7 jours), Actualités du briefing. Rien d'autre n'est envoyé ; les notes entières ne le sont jamais (la recherche dans les notes arrive à l'étape 3).
+- **Coût maîtrisé** : limite de demandes par jour (30 par défaut, réglable dans Réglages → Agent), historique limité aux 12 derniers messages, réponses plafonnées, compteur d'usage du mois. La vraie limite de dépense reste celle de la console Anthropic.
+- **Fonction serveur à redéployer** : `supabase/functions/plume-assistant/index.ts` gère maintenant `briefing` et `chat` (outils `create_task`, `create_note`, `create_event`). Même nom, même secrets ; il suffit de remplacer le code (voir `guide-assistant.html`).
+
+## v1.2.0 — Étape 3 : poser des questions à ses notes
+
+- Nouvelle case **Mes notes** dans l'écran Agent (et l'action « Interroger mes notes » de la palette).
+- **Recherche sur l'appareil** (`src/notesearch.js`) : les notes sont découpées en extraits (~700 caractères) et classées (BM25 léger, accents et pluriels ignorés, titre favorisé). Seuls les 6 meilleurs extraits, 2 par note au maximum et 4 500 caractères au total, partent au serveur avec la question. Jamais une note entière, jamais le reste.
+- Exclus : corbeille, modèles, courses, budget, santé.
+- **Citations** : l'agent cite ses sources `[N1]`, rendues en pastilles numérotées qui ouvrent la note. Les références inventées sont retirées de l'affichage. Sous la réponse, « Notes lues » liste tout ce qui a été envoyé.
+- Si aucune note ne correspond, l'agent le dit au lieu d'improviser.
+- La fonction serveur change (consigne de citation, contexte jusqu'à 9 000 caractères) : redéployer `plume-assistant`.
+- Limite connue : recherche par mots (pas par sens). « voiture » ne trouve pas « auto ». Une recherche par sens (embeddings) pourra venir plus tard si le besoin se confirme.
