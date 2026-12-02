@@ -183,7 +183,7 @@ const useState = () => {
 export const dailyLimit = () => state.settings.agentDaily || DEFAULT_DAILY;
 export const usage = () => useState();
 export const canAsk = () => useState().count < dailyLimit();
-function noteUse(usageInfo) {
+export function noteUse(usageInfo) {
   const u = useState();
   u.count += 1; u.tin += usageInfo?.input_tokens || 0; u.tout += usageInfo?.output_tokens || 0;
   write(USE_KEY, u);

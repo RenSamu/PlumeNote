@@ -140,3 +140,9 @@ Nouvel écran **Briefing** (premier du menu, lien `plume://briefing`, et c'est l
 - **Carte mentale** : une carte est une note (titre, `#carte`, liste à puces imbriquée). La liste est la source de vérité : modifier le texte modifie la carte, et corriger la carte réécrit le texte. Visionneuse SVG : touche un élément pour le renommer, lui ajouter un sous-élément, le supprimer, le replier ; boutons − / + pour le zoom ; ajustée à la largeur de l'écran à l'ouverture.
 - **Voir en carte mentale** (menu ⋯ de n'importe quelle note) : les titres `##` deviennent des branches et les puces des sous-éléments. Les notes qui contiennent d'autres textes s'ouvrent en lecture seule (rien n'est réécrit).
 - Fonction serveur : nouveaux outils `make_sheet` et `make_mindmap`, réponses jusqu'à 3 000 unités ; redéployer `plume-assistant`.
+
+## v1.4.0 — Tendances et bilan de la semaine
+
+- Nouvel écran **Tendances** (carte en tête de Suivis, menu latéral, palette) : habitudes (taux d'objectif, série en cours), temps passé, courbe de poids, séances de sport et budget des 6 derniers mois, sur 7, 30 ou 90 jours.
+- **Bilan de la semaine** : l'agent rédige 3 à 5 phrases à partir de chiffres seulement (jamais le texte des notes). Le bilan est gardé pour la semaine (pas de nouvel appel en revenant), refaisable, et enregistrable en note `#bilan`. Il compte dans la limite quotidienne de l'agent.
+- Aucun changement de la fonction Supabase : pas besoin de la redéployer.

@@ -40,6 +40,7 @@ function stats() {
   const sc = shoppingOpen();
   out.push({ c: 'shopping', ic: 'cart', title: 'Courses', line: sc ? plural(sc, 'article à acheter', 'articles à acheter') : 'Liste vide', sub: 'Listes partagées avec vos notes', alert: false });
   out.push({ c: 'outside', ic: 'cloud', title: 'Météo et trains', line: 'Trajets, alertes de retard', sub: 'Ouvre les horaires et la météo' });
+  out.unshift({ c: 'dash', ic: 'chart', title: 'Tendances', line: 'Bilan de la semaine', sub: 'Habitudes, temps, poids, budget' });
   return out;
 }
 

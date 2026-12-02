@@ -66,6 +66,7 @@ export function openPalette() {
     { icon: 'clock', label: 'Temps passé', run: () => ctx.openCollection({ c: 'time' }) },
     { icon: 'search', label: 'Interroger mes notes', run: () => { try { const c = JSON.parse(localStorage.getItem('plume.agentScope')) || ['jour']; if (!c.includes('notes')) localStorage.setItem('plume.agentScope', JSON.stringify([...c, 'notes'])); } catch {} ctx.openCollection({ c: 'agent' }); } },
     { icon: 'map', label: 'Carte mentale d’un sujet (agent)', run: () => { try { localStorage.setItem('plume.agentScope', JSON.stringify([])); } catch {} ctx.openCollection({ c: 'agent' }); } },
+    { icon: 'chart', label: 'Tendances et bilan de la semaine', run: () => ctx.openCollection({ c: 'dash' }) },
     { icon: 'speech', label: 'Parler à l’agent', run: () => ctx.openCollection({ c: 'agent' }) },
     { icon: 'news', label: 'Briefing du jour', run: () => ctx.openCollection({ c: 'briefing' }) },
     { icon: 'cart', label: 'Courses', run: () => ctx.openCollection({ c: 'shopping' }) },

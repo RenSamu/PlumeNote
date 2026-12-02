@@ -3,7 +3,7 @@
 // Commandes : #/new, #/today (créent ou ouvrent, puis remplacent le hash)
 
 // Vues « outils » : pas de liste de notes, un écran dédié.
-export const TOOL_ROUTES = ['briefing', 'agent', 'suivis', 'habits', 'time', 'shopping', 'budget', 'health', 'timer', 'outside'];
+export const TOOL_ROUTES = ['briefing', 'agent', 'suivis', 'dash', 'habits', 'time', 'shopping', 'budget', 'health', 'timer', 'outside'];
 export const isTool = (c) => TOOL_ROUTES.includes(c);
 
 export function parseHash(hash = location.hash) {

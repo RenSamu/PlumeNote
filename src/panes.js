@@ -11,6 +11,7 @@ import { renderOutside } from './outside.js';
 import { renderBriefing } from './briefing.js';
 import { renderSuivis } from './suivis.js';
 import { renderAgent } from './agent.js';
+import { renderDash } from './dash.js';
 import { APP } from './brand.js';
 import { isTool } from './nav.js';
 import { openContactPicker, contactsSupported } from './people.js';
@@ -92,8 +93,9 @@ export function renderSidebar(el) {
         onClick: nav(() => ctx.openCollection({ c: 'tasks' })),
       }),
       sbItem('inbox', 'Boîte de réception', { active: r.c === 'inbox', count: c.inbox, accent: c.inbox > 0, onClick: nav(() => ctx.openCollection({ c: 'inbox' })) }),
-      sbGroup('suivi', 'Suivis', ['suivis', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], r, { badge: pendingToday().length || (timerRunning() ? '▶' : '') || shoppingOpen() || '' }, [
+      sbGroup('suivi', 'Suivis', ['suivis', 'dash', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], r, { badge: pendingToday().length || (timerRunning() ? '▶' : '') || shoppingOpen() || '' }, [
         sbItem('review', 'Vue d’ensemble', { active: r.c === 'suivis', onClick: nav(() => ctx.openCollection({ c: 'suivis' })) }),
+        sbItem('chart', 'Tendances', { active: r.c === 'dash', onClick: nav(() => ctx.openCollection({ c: 'dash' })) }),
         sbItem('habit', 'Habitudes', { active: r.c === 'habits', count: pendingToday().length, onClick: nav(() => ctx.openCollection({ c: 'habits' })) }),
         sbItem('heart', 'Santé et sport', { active: r.c === 'health', onClick: nav(() => ctx.openCollection({ c: 'health' })) }),
         sbItem('wallet', 'Budget', { active: r.c === 'budget', onClick: nav(() => ctx.openCollection({ c: 'budget' })) }),
@@ -143,7 +145,7 @@ const SPACES = [
   { id: 'today', label: 'Aujourd’hui', ic: 'sun', routes: ['briefing'], open: () => ctx.openCollection({ c: 'briefing' }) },
   { id: 'agent', label: 'Agent', ic: 'speech', routes: ['agent'], open: () => ctx.openCollection({ c: 'agent' }) },
   { id: 'notes', label: 'Notes', ic: 'file', routes: ['all', 'journal', 'tasks', 'inbox', 'people', 'folder', 'tag', 'trash'], open: () => ctx.openCollection({ c: 'all' }) },
-  { id: 'suivis', label: 'Suivis', ic: 'habit', routes: ['suivis', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], open: () => ctx.openCollection({ c: 'suivis' }) },
+  { id: 'suivis', label: 'Suivis', ic: 'habit', routes: ['suivis', 'dash', 'habits', 'time', 'health', 'timer', 'shopping', 'budget', 'outside'], open: () => ctx.openCollection({ c: 'suivis' }) },
 ];
 export function renderSpaces(el) {
   const c = ctx.route.c;
@@ -169,6 +171,7 @@ export function collectionTitle(r = ctx.route) {
     case 'briefing': return 'Aujourd’hui';
     case 'suivis': return 'Suivis';
     case 'agent': return 'Agent';
+    case 'dash': return 'Tendances';
     case 'time': return 'Temps passé';
     case 'shopping': return 'Courses';
     case 'budget': return 'Budget';
@@ -245,7 +248,7 @@ export function renderList(els) {
   sort.hidden = isTasks || tool || r.c === 'journal' || r.c === 'trash';
   if (tool) {
     extra.dataset.tool = r.c;
-    ({ briefing: renderBriefing, suivis: renderSuivis, agent: renderAgent, habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
+    ({ briefing: renderBriefing, suivis: renderSuivis, dash: renderDash, agent: renderAgent, habits: renderHabits, time: renderTime, shopping: renderShopping, budget: renderBudget, health: renderHealth, timer: renderTimer, outside: renderOutside })[r.c](extra, body, count);
     return;
   }
 
